@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the clone engine app, applies our logo and signs every APK with the key in signing/.
+# Builds the clone engine app, applies our logo and signs the arm64 APK with the key in signing/.
 set -euo pipefail
 
 ROOT="$PWD"
@@ -45,6 +45,23 @@ cat > "$RES/mipmap-anydpi-v26/$NAME.xml" <<'XML'
 </adaptive-icon>
 XML
 done
+
+# The original splash wraps the icon in <bitmap>, which crashes with an adaptive icon
+cat > "$RES/drawable/splash.xml" <<'XML'
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@android:color/white" />
+        </shape>
+    </item>
+    <item
+        android:width="96dp"
+        android:height="96dp"
+        android:gravity="center"
+        android:drawable="@mipmap/ic_launcher" />
+</layer-list>
+XML
 
 # Diagnostics: 20 seconds after start, save this app's own log to Downloads
 APP_DIR=app/src/main/java/top/niunaijun/blackboxa/app
@@ -98,7 +115,7 @@ TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
 openssl pkcs8 -topk8 -nocrypt -in "$ROOT/signing/key.pem" -outform DER -out "$ROOT/key.pk8"
 
 mkdir -p "$ROOT/out"
-for APK in app/build/outputs/apk/debug/*.apk; do
+for APK in app/build/outputs/apk/debug/*arm64-v8a*.apk; do
   OUT="$ROOT/out/$(basename "$APK")"
   "$TOOLS/apksigner" sign --key "$ROOT/key.pk8" --cert "$ROOT/signing/cert.pem" --out "$OUT" "$APK"
   "$TOOLS/apksigner" verify --print-certs "$OUT"
