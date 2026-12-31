@@ -28,6 +28,18 @@ jobs:
 
       - run: chmod +x gradlew && ./gradlew :app:assembleDebug --stacktrace
 
+      - name: Sign APKs
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/key.p12"
+          TOOLS=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          for APK in app/build/outputs/apk/debug/*.apk; do
+            $TOOLS/apksigner sign --ks "$RUNNER_TEMP/key.p12" --ks-key-alias cloner --ks-pass env:KEYSTORE_PASS "$APK"
+            $TOOLS/apksigner verify --print-certs "$APK"
+          done
+
       - uses: actions/upload-artifact@v6
         with:
           name: BlackBox-test
