@@ -106,6 +106,8 @@ KT
 sed -i '/super.attachBaseContext(base)/a\            if (base != null) LogDump.start(base)' "$APP_DIR/App.kt"
 grep -q 'LogDump.start' "$APP_DIR/App.kt"
 
+source "$ROOT/patches.sh"
+
 (yes || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "ndk;28.2.13676358" > /dev/null
 
 chmod +x gradlew
