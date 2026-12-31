@@ -12,6 +12,17 @@ grep -q 'ProxyVpnService' "$MANIFEST"
 LOGDUMP=app/src/main/java/top/niunaijun/blackboxa/app/LogDump.kt
 sed -i 's/, "--pid=" + Process.myPid()//; s/"3000"/"8000"/' "$LOGDUMP"
 
+# Fix the crash ForegroundServiceDidNotStartInTimeException: always try startForeground()
+python3 - <<'PY'
+import pathlib, re
+p = pathlib.Path("Bcore/src/main/java/top/niunaijun/blackbox/proxy/ProxyService.java")
+s = p.read_text()
+s, n = re.subn(r"if \(Build\.VERSION\.SDK_INT >= Build\.VERSION_CODES\.O\s*&& intent != null\s*&& intent\.getBooleanExtra\(EXTRA_REQUIRE_FOREGROUND, false\)\) \{", "if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {", s)
+s, m = re.subn(r"\} catch \(RuntimeException e\) \{\s*stopSelf\(startId\);\s*return START_NOT_STICKY;\s*\}", "} catch (RuntimeException e) {\n                if (intent != null && intent.getBooleanExtra(EXTRA_REQUIRE_FOREGROUND, false)) {\n                    stopSelf(startId);\n                    return START_NOT_STICKY;\n                }\n            }", s)
+assert n == 1 and m == 1
+p.write_text(s)
+PY
+
 # One-tap home screen shortcut, with a Bangla message if it fails
 cat > app/src/main/java/top/niunaijun/blackboxa/util/ShortcutUtil.kt <<'KT'
 package top.niunaijun.blackboxa.util
