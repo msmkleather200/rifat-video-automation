@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the clone engine app and signs every APK with the key in signing/.
+# Builds the clone engine app, applies our logo and signs every APK with the key in signing/.
 set -euo pipefail
 
 ROOT="$PWD"
@@ -10,6 +10,41 @@ git clone "$ENGINE_REPO" engine
 cd engine
 git checkout "$ENGINE_REF"
 git submodule update --init --recursive
+
+# Launcher logo (adaptive icon)
+RES=app/src/main/res
+mkdir -p "$RES/drawable-v26" "$RES/mipmap-anydpi-v26"
+
+cat > "$RES/drawable-v26/cloner_bg.xml" <<'XML'
+<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <gradient android:angle="315" android:startColor="#6D28D9" android:endColor="#0EA5E9" />
+</shape>
+XML
+
+cat > "$RES/drawable-v26/cloner_fg.xml" <<'XML'
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#80FFFFFF"
+        android:pathData="M38,30h24a8,8 0,0 1,8 8v24a8,8 0,0 1,-8 8h-24a8,8 0,0 1,-8 -8v-24a8,8 0,0 1,8 -8z" />
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M46,38h24a8,8 0,0 1,8 8v24a8,8 0,0 1,-8 8h-24a8,8 0,0 1,-8 -8v-24a8,8 0,0 1,8 -8z" />
+    <path android:strokeColor="#6D28D9" android:strokeWidth="5" android:strokeLineCap="round"
+        android:pathData="M58,49v18M49,58h18" />
+</vector>
+XML
+
+for NAME in ic_launcher ic_launcher_round; do
+cat > "$RES/mipmap-anydpi-v26/$NAME.xml" <<'XML'
+<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/cloner_bg" />
+    <foreground android:drawable="@drawable/cloner_fg" />
+</adaptive-icon>
+XML
+done
 
 (yes || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "ndk;28.2.13676358" > /dev/null
 
