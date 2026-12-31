@@ -13,20 +13,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          repository: LamPPKK/NewBlackbox
+          ref: 6e6d90137213148af5a19df3f3ffd60cbf2700f3
+          submodules: recursive
 
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
+          cache: gradle
 
-      - uses: gradle/actions/setup-gradle@v5
-        with:
-          gradle-version: '8.13'
+      - run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-36" "ndk;28.2.13676358" > /dev/null
 
-      - run: gradle assembleDebug --stacktrace
+      - run: chmod +x gradlew && ./gradlew :app:assembleDebug --stacktrace
 
       - uses: actions/upload-artifact@v6
         with:
-          name: AppCloner-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: BlackBox-test
+          path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
